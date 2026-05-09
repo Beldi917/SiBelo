@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SiBelO - SDN PAGOWAN 02</title>
+    
+    <!-- PWA Meta Tags & Manifest (Data URI agar tetap dalam 1 file) -->
+    <meta name="theme-color" content="#2563eb">
+    <meta name="description" content="Sistem Bel Otomatis SDN PAGOWAN 02">
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3114/3114812.png">
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIlNpQmVsTyAtIFNETiBQQUdPV0FOIDAyIiwKICAic2hvcnRfbmFtZSI6ICJTaUJlbE8iLAogICJzdGFydF91cmwiOiAiLiIsCiAgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCiAgImJhY2tncm91bmRfY29sb3IiOiAiIzI1NjNlYiIsCiAgInRoZW1lX2NvbG9yIjogIiMyNTYzZWIiLAogICJpY29ucyI6IFsKICAgIHsKICAgICAgInNyYyI6ICJodHRwczovL2Nkbi1pY29ucy1wbmcuZmxhdGljb24uY29tLzUxMi8zMTE0LzMxMTQ4MTIucG5nIiwKICAgICAgInNpemVzIjogIjUxMng1MTIiLAogICAgICAidHlwZSI6ICJpbWFnZS9wbmciCiAgICB9CiAgXQp9">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#0d9488',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+
+        /* Styling Day Checkbox */
+        .day-chip span {
+            display: inline-block;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fff;
+            color: #64748b;
+        }
+        .dark .day-chip span { background: #1e293b; border-color: #334155; color: #94a3b8; }
+        .day-chip input:checked + span {
+            background: #2563eb;
+            color: #fff;
+            border-color: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.5);
+        }
+        /* Minggu dan Sabtu khusus */
+        .day-chip-sun input:checked + span { background: #ef4444; border-color: #ef4444; }
+
+        /* Animasi Bel */
+        @keyframes shake {
+            0% { transform: rotate(0); }
+            10% { transform: rotate(15deg); }
+            20% { transform: rotate(-15deg); }
+            30% { transform: rotate(15deg); }
+            40% { transform: rotate(-15deg); }
+            50% { transform: rotate(0); }
+            100% { transform: rotate(0); }
+        }
+        .bell-ring { animation: shake 0.5s infinite; color: #ef4444 !important; }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .dark .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen p-3 md:p-6 flex flex-col items-center">
+
+    <div class="w-full max-w-6xl">
+        <!-- HEADER -->
+        <header class="glass-panel p-6 rounded-[2rem] shadow-2xl mb-6 transition-all border border-white/20">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="text-center md:text-left">
+                    <h1 class="text-3xl font-black tracking-tighter text-blue-700 dark:text-blue-400 flex items-center justify-center md:justify-start gap-3">
+                        <span id="mainIcon">🔔</span> SiBelO
+                    </h1>
+                    <p class="text-slate-500 dark:text-slate-400 font-bold text-sm">SiBelO (Sistem Bel Otomatis) - SDN PAGOWAN 02</p>
+                </div>
+
+                <div class="flex flex-wrap justify-center items-center gap-4">
+                    <!-- TOMBOL INSTALASI PWA (SiBelO Desktop) -->
+                    <button id="installBtn" class="hidden bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-2xl text-xs font-black shadow-lg transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2">
+                        📥 INSTAL KE PC
+                    </button>
+                    
+                    <button id="themeToggle" class="p-3.5 rounded-2xl bg-white dark:bg-slate-800 shadow-md border border-slate-200 dark:border-slate-700 transition-all hover:ring-2 ring-blue-500">
+                        <span id="themeIcon" class="text-xl">🌙</span>
+                    </button>
+
+                    <div class="bg-blue-700 text-white px-8 py-3 rounded-[1.5rem] shadow-xl text-center min-w-[180px]">
+                        <div class="text-3xl font-black tabular-nums tracking-tighter" id="currentTime">00:00:00</div>
+                        <div class="text-[10px] font-black uppercase opacity-80 tracking-[0.2em]" id="currentDate">HARI, TANGGAL</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- STATUS AKTIF -->
+        <div id="activeBreakStatus" class="w-full text-center py-4 px-6 rounded-3xl font-black mb-6 transition-all hidden shadow-lg animate-pulse"></div>
+
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- PANEL KIRI: JEDA MUSIK -->
+            <section class="space-y-6">
+                <div class="bg-white dark:bg-slate-900 p-8 rounded-[2rem] shadow-xl border border-slate-200 dark:border-slate-800">
+                    <h2 class="text-xl font-black mb-6 flex items-center gap-3 text-blue-600 dark:text-blue-400">
+                        <span class="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-xl">🎵</span> JEDA MUSIK
+                    </h2>
+                    
+                    <div class="space-y-5">
+                        <input type="hidden" id="breakId">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="md:col-span-2">
+                                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Nama Jeda</label>
+                                <input type="text" id="breakDesc" class="w-full p-3.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 outline-none focus:ring-2 ring-blue-500 transition-all" placeholder="Misal: Murottal Pagi">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Waktu Mulai</label>
+                                <input type="time" id="breakStart" class="w-full p-3.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 outline-none">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Waktu Selesai</label>
+                                <input type="time" id="breakEnd" class="w-full p-3.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">File MP3</label>
+                            <div class="flex gap-3">
+                                <input type="text" id="breakFile" class="flex-1 p-3.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-xs font-bold" placeholder="Pilih file..." readonly>
+                                <button onclick="document.getElementById('breakPicker').click()" class="bg-slate-800 dark:bg-slate-700 text-white px-5 rounded-xl font-black text-xs hover:bg-black transition-colors">CARI</button>
+                                <input type="file" id="breakPicker" accept="audio/mp3" class="hidden">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-2 block">Hari Aktif Jeda</label>
+                            <div class="flex flex-wrap gap-2">
+                                <label class="day-chip day-chip-sun"><input type="checkbox" name="breakDays" value="0" class="hidden"><span>Min</span></label>
+                                <label class="day-chip"><input type="checkbox" name="breakDays" value="1" class="hidden"><span>Sen</span></label>
+                                <label class="day-chip"><input type="checkbox" name="breakDays" value="2" class="hidden"><span>Sel</span></label>
+                                <label class="day-chip"><input type="checkbox" name="breakDays" value="3" class="hidden"><span>Rab</span></label>
+                                <label class="day-chip"><input type="checkbox" name="breakDays" value="4" class="hidden"><span>Kam</span></label>
+                                <label class="day-chip"><input type="checkbox" name="breakDays" value="5" class="hidden"><span>Jum</span></label>
+                                <label class="day-chip"><input type="checkbox" name="breakDays" value="6" class="hidden"><span>Sab</span></label>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 pt-4">
+                            <button onclick="saveBreak()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl shadow-lg transition-all transform hover:-translate-y-1">SIMPAN JEDA</button>
+                            <button onclick="clearBreakForm()" class="px-8 bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-2xl">BATAL</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white/50 dark:bg-slate-900/50 p-6 rounded-[2rem] border border-slate-200 dark:border-slate-800">
+                    <h3 class="font-black text-slate-400 text-[10px] uppercase tracking-[0.2em] mb-4">Daftar Jeda Aktif</h3>
+                    <div id="breakList" class="space-y-3 max-h-[350px] overflow-y-auto custom-scrollbar pr-2"></div>
+                </div>
+            </section>
+
+            <!-- PANEL KANAN: BEL UTAMA -->
+            <section class="space-y-6">
+                <div class="bg-white dark:bg-slate-900 p-8 rounded-[2rem] shadow-xl border border-slate-200 dark:border-slate-800">
+                    <h2 class="text-xl font-black mb-6 flex items-center gap-3 text-green-600 dark:text-green-400">
+                        <span class="p-2 bg-green-100 dark:bg-green-900/30 rounded-xl">🔔</span> BEL UTAMA
+                    </h2>
+                    
+                    <div class="space-y-5">
+                        <input type="hidden" id="bellId">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Waktu Bel</label>
+                                <input type="time" id="bellTime" class="w-full p-3.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 outline-none">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Keterangan</label>
+                                <input type="text" id="bellDesc" class="w-full p-3.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 outline-none" placeholder="Masuk / Istirahat / Pulang">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 block">Suara Bel (MP3)</label>
+                            <div class="flex gap-3">
+                                <input type="text" id="bellFile" class="flex-1 p-3.5 rounded-xl border dark:bg-slate-800 dark:border-slate-700 text-xs font-bold" placeholder="Pilih file..." readonly>
+                                <button onclick="document.getElementById('bellPicker').click()" class="bg-slate-800 dark:bg-slate-700 text-white px-5 rounded-xl font-black text-xs hover:bg-black transition-colors">CARI</button>
+                                <input type="file" id="bellPicker" accept="audio/mp3" class="hidden">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-2 block">Hari Aktif Bel</label>
+                            <div class="flex flex-wrap gap-2">
+                                <label class="day-chip day-chip-sun"><input type="checkbox" name="bellDays" value="0" class="hidden"><span>Min</span></label>
+                                <label class="day-chip"><input type="checkbox" name="bellDays" value="1" class="hidden"><span>Sen</span></label>
+                                <label class="day-chip"><input type="checkbox" name="bellDays" value="2" class="hidden"><span>Sel</span></label>
+                                <label class="day-chip"><input type="checkbox" name="bellDays" value="3" class="hidden"><span>Rab</span></label>
+                                <label class="day-chip"><input type="checkbox" name="bellDays" value="4" class="hidden"><span>Kam</span></label>
+                                <label class="day-chip"><input type="checkbox" name="bellDays" value="5" class="hidden"><span>Jum</span></label>
+                                <label class="day-chip"><input type="checkbox" name="bellDays" value="6" class="hidden"><span>Sab</span></label>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 pt-4">
+                            <button onclick="saveBell()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-black py-4 rounded-2xl shadow-lg transition-all transform hover:-translate-y-1">SIMPAN JADWAL</button>
+                            <button onclick="clearBellForm()" class="px-8 bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-2xl">BATAL</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white/50 dark:bg-slate-900/50 p-6 rounded-[2rem] border border-slate-200 dark:border-slate-800">
+                    <h3 class="font-black text-slate-400 text-[10px] uppercase tracking-[0.2em] mb-4">Daftar Jadwal Bel</h3>
+                    <div id="bellList" class="space-y-3 max-h-[350px] overflow-y-auto custom-scrollbar pr-2"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- EMERGENCY CONTROL -->
+        <footer class="mt-12 mb-12 flex flex-col items-center gap-6">
+            <button onclick="stopEverything()" class="group relative bg-red-600 hover:bg-red-700 text-white px-16 py-6 rounded-[2rem] font-black text-2xl shadow-2xl transition-all hover:scale-105 active:scale-95 flex items-center gap-4 border-b-8 border-red-900">
+                <span>🛑</span> MATIKAN SEMUA AUDIO
+            </button>
+            <div class="text-center">
+                <p class="text-slate-400 font-black text-[10px] uppercase tracking-[0.5em]">SDN PAGOWAN 02 - LUMAJANG</p>
+                <p class="text-slate-500 font-bold text-[9px] mt-1 opacity-50">SiBelO Desktop v10.5 (Installer Enabled)</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Toast UI -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 px-10 py-5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-[2rem] shadow-2xl z-50 transition-all opacity-0 pointer-events-none font-black text-sm tracking-tight border-4 border-blue-500"></div>
+
+    <audio id="bellAudio"></audio>
+    <audio id="breakAudio" loop></audio>
+
+    <script>
+        // --- PWA INSTALLATION ENGINE ---
+        let deferredPrompt;
+        const installBtn = document.getElementById('installBtn');
+
+        // Event ini hanya akan dipicu di browser yang mendukung (Chrome/Edge)
+        // dan jika website memenuhi kriteria PWA (HTTPS/Localhost)
+        window.addEventListener('beforeinstallprompt', (e) => {
+            console.log('beforeinstallprompt dipicu');
+            e.preventDefault();
+            deferredPrompt = e;
+            // Tampilkan tombol instalasi
+            installBtn.classList.remove('hidden');
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('Pengguna menerima instalasi');
+                    installBtn.classList.add('hidden');
+                }
+                deferredPrompt = null;
+            }
+        });
+
+        // Service Worker Registration (Minimalis untuk PWA)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                const swCode = `
+                    self.addEventListener('fetch', (event) => {
+                        // Service worker minimalis
+                    });
+                `;
+                const blob = new Blob([swCode], { type: 'text/javascript' });
+                const swUrl = URL.createObjectURL(blob);
+                navigator.serviceWorker.register(swUrl).catch(err => console.log('SW Error:', err));
+            });
+        }
+
+        // --- APP ENGINE ---
+        const bellAudio = document.getElementById('bellAudio');
+        const breakAudio = document.getElementById('breakAudio');
+        const currentTimeEl = document.getElementById('currentTime');
+        const currentDateEl = document.getElementById('currentDate');
+        const statusBadge = document.getElementById('activeBreakStatus');
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const toast = document.getElementById('toast');
+        const mainIcon = document.getElementById('mainIcon');
+
+        // Initial Data
+        let bellSchedules = JSON.parse(localStorage.getItem('bell_data')) || [];
+        let breakSchedules = JSON.parse(localStorage.getItem('break_data')) || [];
+        let activeBreakId = null;
+        let isBellPlaying = false;
+
+        // Theme Setup
+        function initTheme() {
+            const saved = localStorage.getItem('theme') || 'light';
+            document.documentElement.classList.toggle('dark', saved === 'dark');
+            themeIcon.textContent = saved === 'dark' ? '☀️' : '🌙';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            themeIcon.textContent = isDark ? '☀️' : '🌙';
+        });
+
+        // Notifications
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.replace('opacity-0', 'opacity-100');
+            setTimeout(() => toast.classList.replace('opacity-100', 'opacity-0'), 3000);
+        }
+
+        // File Selection Handlers
+        document.getElementById('breakPicker').onchange = (e) => { if(e.target.files[0]) document.getElementById('breakFile').value = e.target.files[0].name; };
+        document.getElementById('bellPicker').onchange = (e) => { if(e.target.files[0]) document.getElementById('bellFile').value = e.target.files[0].name; };
+
+        // CRUD Operations: Jeda Musik
+        function saveBreak() {
+            const id = document.getElementById('breakId').value;
+            const desc = document.getElementById('breakDesc').value.trim();
+            const start = document.getElementById('breakStart').value;
+            const end = document.getElementById('breakEnd').value;
+            const file = document.getElementById('breakFile').value;
+            const days = Array.from(document.querySelectorAll('input[name="breakDays"]:checked')).map(c => parseInt(c.value));
+
+            if(!desc || !start || !end || !file || !days.length) return showToast("⚠️ LENGKAPI DATA JEDA!");
+
+            const data = { id: id ? parseInt(id) : Date.now(), desc, start, end, file, days };
+            if(id) {
+                const idx = breakSchedules.findIndex(x => x.id == id);
+                breakSchedules[idx] = data;
+            } else {
+                breakSchedules.push(data);
+            }
+
+            localStorage.setItem('break_data', JSON.stringify(breakSchedules));
+            renderBreaks();
+            clearBreakForm();
+            showToast("✅ JEDA TERSIMPAN");
+        }
+
+        // CRUD Operations: Bel Utama
+        function saveBell() {
+            const id = document.getElementById('bellId').value;
+            const time = document.getElementById('bellTime').value;
+            const desc = document.getElementById('bellDesc').value.trim();
+            const file = document.getElementById('bellFile').value;
+            const days = Array.from(document.querySelectorAll('input[name="bellDays"]:checked')).map(c => parseInt(c.value));
+
+            if(!time || !desc || !file || !days.length) return showToast("⚠️ LENGKAPI DATA JADWAL!");
+
+            const data = { id: id ? parseInt(id) : Date.now(), time, desc, file, days };
+            if(id) {
+                const idx = bellSchedules.findIndex(x => x.id == id);
+                bellSchedules[idx] = data;
+            } else {
+                bellSchedules.push(data);
+            }
+
+            localStorage.setItem('bell_data', JSON.stringify(bellSchedules));
+            renderBells();
+            clearBellForm();
+            showToast("✅ JADWAL TERSIMPAN");
+        }
+
+        // CORE ENGINE: Clock & Auto-play
+        function updateClock() {
+            const now = new Date();
+            const h = now.getHours().toString().padStart(2, '0');
+            const m = now.getMinutes().toString().padStart(2, '0');
+            const s = now.getSeconds().toString().padStart(2, '0');
+            const timeStr = `${h}:${m}`;
+            const day = now.getDay();
+            
+            const daysArr = ["MINGGU", "SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU"];
+            const monthsArr = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
+
+            currentTimeEl.textContent = `${h}:${m}:${s}`;
+            currentDateEl.textContent = `${daysArr[day]}, ${now.getDate()} ${monthsArr[now.getMonth()]} ${now.getFullYear()}`;
+
+            // Check Jeda Musik
+            let currentActiveBreak = null;
+            breakSchedules.forEach(item => {
+                if(item.days.includes(day) && timeStr >= item.start && timeStr < item.end) {
+                    currentActiveBreak = item;
+                }
+            });
+
+            if(currentActiveBreak) {
+                if(activeBreakId !== currentActiveBreak.id) startBreakMusic(currentActiveBreak);
+            } else if(activeBreakId !== null) {
+                stopBreakMusic();
+            }
+
+            // Check Bel Utama
+            if(!isBellPlaying) {
+                bellSchedules.forEach(bell => {
+                    if(bell.time === timeStr && bell.days.includes(day)) {
+                        const playSessionKey = `played_${bell.id}_${timeStr}`;
+                        if(!sessionStorage.getItem(playSessionKey)) {
+                            ringTheBell(bell);
+                            sessionStorage.setItem(playSessionKey, '1');
+                        }
+                    }
+                });
+            }
+        }
+
+        function startBreakMusic(item) {
+            breakAudio.src = item.file;
+            breakAudio.play().then(() => {
+                activeBreakId = item.id;
+                statusBadge.textContent = `▶ JEDA AKTIF: ${item.desc} (Hingga ${item.end})`;
+                statusBadge.className = "w-full text-center py-4 px-6 rounded-3xl font-black mb-6 bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 block shadow-inner border border-blue-200 dark:border-blue-800";
+                renderBreaks();
+            }).catch(() => showToast("❌ FILE JEDA TIDAK DITEMUKAN: " + item.file));
+        }
+
+        function stopBreakMusic() {
+            breakAudio.pause();
+            breakAudio.currentTime = 0;
+            activeBreakId = null;
+            statusBadge.className = "hidden";
+            renderBreaks();
+        }
+
+        function ringTheBell(bell) {
+            if(isBellPlaying) return;
+            const isEntryTime = bell.desc.toLowerCase().includes("masuk");
+            
+            // JEDA HARUS BERHENTI JIKA BEL "MASUK"
+            if(activeBreakId !== null && isEntryTime) {
+                stopBreakMusic();
+                showToast("⏹ JEDA BERHENTI (WAKTU MASUK)");
+            } else if(activeBreakId !== null) {
+                breakAudio.volume = 0.2; // Pelankan volume musik jika bel lain bunyi
+            }
+
+            bellAudio.src = bell.file;
+            bellAudio.play().then(() => {
+                isBellPlaying = true;
+                mainIcon.classList.add('bell-ring');
+                showToast(`🔔 BERBUNYI: ${bell.desc}`);
+                
+                setTimeout(() => {
+                    bellAudio.pause();
+                    bellAudio.currentTime = 0;
+                    isBellPlaying = false;
+                    mainIcon.classList.remove('bell-ring');
+                    if(activeBreakId !== null) breakAudio.volume = 1.0;
+                }, 180000); // 3 Menit
+            }).catch(() => showToast("❌ FILE BEL TIDAK ADA: " + bell.file));
+        }
+
+        function stopEverything() {
+            bellAudio.pause();
+            bellAudio.currentTime = 0;
+            isBellPlaying = false;
+            mainIcon.classList.remove('bell-ring');
+            stopBreakMusic();
+            showToast("🛑 SEMUA SUARA DIMATIKAN");
+        }
+
+        // Render functions
+        function renderBreaks() {
+            const list = document.getElementById('breakList');
+            list.innerHTML = breakSchedules.length ? '' : '<div class="text-slate-400 text-[10px] text-center py-6 font-black opacity-40">KOSONG</div>';
+            breakSchedules.sort((a,b) => a.start.localeCompare(b.start)).forEach(x => {
+                const isActive = activeBreakId === x.id;
+                const div = document.createElement('div');
+                div.className = `flex justify-between items-center p-5 rounded-[1.5rem] border transition-all ${isActive ? 'bg-blue-50 border-blue-400 shadow-lg scale-[1.02] dark:bg-blue-900/20' : 'bg-white dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'}`;
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <p class="font-black text-sm tracking-tight ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200'}">${x.start} - ${x.end}</p>
+                        <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">${x.desc}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editBreak(${x.id})" class="p-2 hover:bg-amber-100 dark:hover:bg-amber-900/30 rounded-xl text-amber-500 transition-colors">✎</button>
+                        <button onclick="deleteBreak(${x.id})" class="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-xl text-red-500 transition-colors">✕</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function renderBells() {
+            const list = document.getElementById('bellList');
+            list.innerHTML = bellSchedules.length ? '' : '<div class="text-slate-400 text-[10px] text-center py-6 font-black opacity-40">KOSONG</div>';
+            const shortDays = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+            bellSchedules.sort((a,b) => a.time.localeCompare(b.time)).forEach(x => {
+                const dayStr = x.days.map(d => shortDays[d]).join(', ');
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center p-5 rounded-[1.5rem] border bg-white dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 border-l-[10px] border-l-green-500 shadow-md";
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <p class="font-black text-sm text-slate-700 dark:text-slate-200">${x.time} - ${x.desc}</p>
+                        <p class="text-[9px] text-slate-400 font-black uppercase tracking-widest">${dayStr}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editBell(${x.id})" class="p-2 hover:bg-amber-100 dark:hover:bg-amber-900/30 rounded-xl text-amber-500 transition-colors">✎</button>
+                        <button onclick="deleteBell(${x.id})" class="p-2 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-xl text-red-500 transition-colors">✕</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // Form Helpers
+        function clearBreakForm() { document.getElementById('breakId').value = ''; document.getElementById('breakDesc').value = ''; document.getElementById('breakStart').value = ''; document.getElementById('breakEnd').value = ''; document.getElementById('breakFile').value = ''; document.querySelectorAll('input[name="breakDays"]').forEach(c => c.checked = false); }
+        function clearBellForm() { document.getElementById('bellId').value = ''; document.getElementById('bellTime').value = ''; document.getElementById('bellDesc').value = ''; document.getElementById('bellFile').value = ''; document.querySelectorAll('input[name="bellDays"]').forEach(c => c.checked = false); }
+        function editBreak(id) { const x = breakSchedules.find(i => i.id == id); document.getElementById('breakId').value = x.id; document.getElementById('breakDesc').value = x.desc; document.getElementById('breakStart').value = x.start; document.getElementById('breakEnd').value = x.end; document.getElementById('breakFile').value = x.file; document.querySelectorAll('input[name="breakDays"]').forEach(c => c.checked = x.days.includes(parseInt(c.value))); }
+        function editBell(id) { const x = bellSchedules.find(i => i.id == id); document.getElementById('bellId').value = x.id; document.getElementById('bellTime').value = x.time; document.getElementById('bellDesc').value = x.desc; document.getElementById('bellFile').value = x.file; document.querySelectorAll('input[name="bellDays"]').forEach(c => c.checked = x.days.includes(parseInt(c.value))); }
+        function deleteBreak(id) { if(confirm("Hapus jeda ini?")) { if(activeBreakId === id) stopBreakMusic(); breakSchedules = breakSchedules.filter(x => x.id != id); localStorage.setItem('break_data', JSON.stringify(breakSchedules)); renderBreaks(); } }
+        function deleteBell(id) { if(confirm("Hapus jadwal bel ini?")) { bellSchedules = bellSchedules.filter(x => x.id != id); localStorage.setItem('bell_data', JSON.stringify(bellSchedules)); renderBells(); } }
+
+        // Boot
+        initTheme(); renderBreaks(); renderBells();
+        setInterval(updateClock, 1000); updateClock();
+    </script>
+</body>
+</html>
